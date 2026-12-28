@@ -191,8 +191,9 @@ final class MailTemplateRenderer
         $label = self::plain($label, $values);
         // An emptied label must not take the link with it.
         $label = $label !== '' ? $label : self::plain($template->button, $values);
+        // Outlook ignores the padding of a link, so the cell brings it there.
         $html = '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr>'
-            . '<td bgcolor="' . self::ACCENT . '" style="background-color:' . self::ACCENT . ';border-radius:6px">'
+            . '<td bgcolor="' . self::ACCENT . '" style="background-color:' . self::ACCENT . ';border-radius:6px;mso-padding-alt:13px 24px">'
             . '<a href="' . self::escape($url) . '" style="display:inline-block;padding:13px 24px;color:#ffffff;'
             . 'font-weight:bold;text-decoration:none">' . self::escape($label) . '</a></td></tr></table>';
         return ['html' => $html, 'text' => "{$label}: {$url}"];
