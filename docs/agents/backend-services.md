@@ -54,6 +54,18 @@ at a time.
 - Runs can come late or be missed (the host starts no process): do everything that is due, in bounded batches.
 - Nobody is signed in during a run. The thrown message is shown to admins: no secrets in it.
 
+### `MailTemplateSource` (1.16)
+
+The automatic mails whose wording an admin can change (Einstellungen → E-Mail-Vorlagen). A module returns
+`MailTemplate`s (stable id `"<module>:<key>"`, default texts, `MailPlaceholder`s with a sample value) and sends
+them with `Email::fromTemplate($template, $to, $name, $values)`.
+
+- Pass **raw** values. `MailTemplateRenderer` escapes them and inserts them in one pass.
+- The module never looks for a changed text: the `Email` carries the default, the base's `Mailer` replaces it.
+- A link the mail is useless without belongs in `buttonPlaceholder`: an edited text cannot lose the button.
+- Mark a placeholder `requiredIn: 'subject'` when something reads it back (ticket number).
+- `htmlBody` is a fragment. The base adds logo and footer to **every** mail, except one that starts with a doctype.
+
 ### `Commerce\SaleListener` + `Commerce\ReferralResolver` (1.15)
 
 Lets a selling module (shop, billing) tell others about a paid or reversed sale, and ask whose

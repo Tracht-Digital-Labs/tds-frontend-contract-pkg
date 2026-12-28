@@ -8,6 +8,8 @@ use Slim\App;
 use Slim\Factory\AppFactory;
 use Tds\Frontend\Contract\AbstractModule;
 use Tds\Frontend\Contract\ApiDocSource;
+use Tds\Frontend\Contract\MailTemplate;
+use Tds\Frontend\Contract\MailTemplateSource;
 use Tds\Frontend\Contract\ModuleException;
 use Tds\Frontend\Contract\ModuleRegistry;
 use Tds\Frontend\Contract\NotificationSource;
@@ -17,6 +19,29 @@ use Tds\Frontend\Contract\SetupStatusSource;
 use Tds\Frontend\Contract\PermissionDef;
 use Tds\Frontend\Contract\SiteKeyProtected;
 use Tds\Frontend\Contract\UserContext;
+
+/** A module with editable mails, one per id. */
+final class FakeMailModule extends AbstractModule implements MailTemplateSource
+{
+    /** @param list<string> $templateIds */
+    public function __construct(private readonly string $id, private readonly array $templateIds)
+    {
+    }
+
+    public function id(): string
+    {
+        return $this->id;
+    }
+
+    public function register(App $app): void
+    {
+    }
+
+    public function mailTemplates(): array
+    {
+        return array_map(static fn (string $id): MailTemplate => new MailTemplate($id, 'Titel', '', 'Betreff', 'Text'), $this->templateIds);
+    }
+}
 
 /** A test double module with configurable id/deps/permissions. */
 final class FakeModule extends AbstractModule
@@ -256,6 +281,24 @@ final class ModuleRegistryTest extends TestCase
     {
         $this->expectException(ModuleException::class);
         (new ModuleRegistry([new FakeJobModule('b', ['b:mail', 'b:mail'])]))->scheduledJobs();
+    }
+
+    public function testCollectsMailTemplatesById(): void
+    {
+        $registry = new ModuleRegistry([new FakeModule('a'), new FakeMailModule('b', ['b:new', 'b:reply'])]);
+        self::assertSame(['b:new', 'b:reply'], array_keys($registry->mailTemplates()));
+    }
+
+    public function testRejectsAMailTemplateNamedAfterAnotherModule(): void
+    {
+        $this->expectException(ModuleException::class);
+        (new ModuleRegistry([new FakeMailModule('b', ['a:new'])]))->mailTemplates();
+    }
+
+    public function testRejectsADuplicateMailTemplate(): void
+    {
+        $this->expectException(ModuleException::class);
+        (new ModuleRegistry([new FakeMailModule('b', ['b:new', 'b:new'])]))->mailTemplates();
     }
 
     public function testCollectsSetupStatusSourcesInDependencyOrder(): void
