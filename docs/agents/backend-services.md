@@ -43,6 +43,17 @@ page `/einrichtung`). The base merges sources and applies each user's "Später" 
 - Item ids are **stable** (`"<module>:<key>"`); the user's choice is stored by them.
 - Report `ok` items too, never a secret, never throw, no network calls.
 
+### `ScheduledJobSource` (1.16)
+
+Work the base API runs by itself (mailbox, scheduled posts). A module returns `ScheduledJob`s: a stable id
+`"<module>:<key>"`, German title and description, a default cron expression in Berlin time, and `run`, which
+returns a short German result or throws. The base stores schedule, on/off and last result, and never runs one job twice
+at a time.
+
+- `scheduledJobs()` is asked on every tick: no queries, no container lookups outside `run`.
+- Runs can come late or be missed (the host starts no process): do everything that is due, in bounded batches.
+- Nobody is signed in during a run. The thrown message is shown to admins: no secrets in it.
+
 ### `Commerce\SaleListener` + `Commerce\ReferralResolver` (1.15)
 
 Lets a selling module (shop, billing) tell others about a paid or reversed sale, and ask whose

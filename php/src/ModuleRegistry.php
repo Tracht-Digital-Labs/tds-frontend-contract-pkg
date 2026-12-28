@@ -161,6 +161,28 @@ final class ModuleRegistry
     }
 
     /**
+     * Every module's scheduled jobs by id, dependency-ordered ({@see ScheduledJobSource}).
+     *
+     * @return array<string, ScheduledJob>
+     */
+    public function scheduledJobs(): array
+    {
+        $jobs = [];
+        foreach ($this->implementing(ScheduledJobSource::class) as $module) {
+            foreach ($module->scheduledJobs() as $job) {
+                if (!str_starts_with($job->id, $module->id() . ':')) {
+                    throw new ModuleException("Job \"{$job->id}\" must be named \"{$module->id()}:<key>\"");
+                }
+                if (isset($jobs[$job->id])) {
+                    throw new ModuleException("Conflicting job id \"{$job->id}\"");
+                }
+                $jobs[$job->id] = $job;
+            }
+        }
+        return $jobs;
+    }
+
+    /**
      * The modules that react to other modules' sales.
      *
      * Optional capability, same shape as {@see notificationSources()}; the base

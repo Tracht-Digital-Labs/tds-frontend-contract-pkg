@@ -11,6 +11,8 @@ use Tds\Frontend\Contract\ApiDocSource;
 use Tds\Frontend\Contract\ModuleException;
 use Tds\Frontend\Contract\ModuleRegistry;
 use Tds\Frontend\Contract\NotificationSource;
+use Tds\Frontend\Contract\ScheduledJob;
+use Tds\Frontend\Contract\ScheduledJobSource;
 use Tds\Frontend\Contract\SetupStatusSource;
 use Tds\Frontend\Contract\PermissionDef;
 use Tds\Frontend\Contract\SiteKeyProtected;
@@ -237,6 +239,25 @@ final class ModuleRegistryTest extends TestCase
         self::assertSame(['early', 'late'], $ids);
     }
 
+    public function testCollectsScheduledJobsById(): void
+    {
+        $registry = new ModuleRegistry([new FakeModule('a'), new FakeJobModule('b', ['b:mail', 'b:clean'])]);
+        self::assertSame(['b:mail', 'b:clean'], array_keys($registry->scheduledJobs()));
+        self::assertSame('done', ($registry->scheduledJobs()['b:mail']->run)());
+    }
+
+    public function testRejectsAJobNamedAfterAnotherModule(): void
+    {
+        $this->expectException(ModuleException::class);
+        (new ModuleRegistry([new FakeJobModule('b', ['a:mail'])]))->scheduledJobs();
+    }
+
+    public function testRejectsADuplicateJob(): void
+    {
+        $this->expectException(ModuleException::class);
+        (new ModuleRegistry([new FakeJobModule('b', ['b:mail', 'b:mail'])]))->scheduledJobs();
+    }
+
     public function testCollectsSetupStatusSourcesInDependencyOrder(): void
     {
         $registry = new ModuleRegistry([
@@ -372,6 +393,31 @@ final class ModuleRegistryTest extends TestCase
         $this->expectException(ModuleException::class);
         $this->expectExceptionMessage('never by a site key');
         $registry->siteKeyRoutes();
+    }
+}
+
+final class FakeJobModule extends AbstractModule implements ScheduledJobSource
+{
+    /** @param list<string> $jobs */
+    public function __construct(private readonly string $id, private readonly array $jobs)
+    {
+    }
+
+    public function id(): string
+    {
+        return $this->id;
+    }
+
+    public function register(App $app): void
+    {
+    }
+
+    public function scheduledJobs(): array
+    {
+        return array_map(
+            static fn (string $id): ScheduledJob => new ScheduledJob($id, $id, '', '* * * * *', static fn (): string => 'done'),
+            $this->jobs,
+        );
     }
 }
 
