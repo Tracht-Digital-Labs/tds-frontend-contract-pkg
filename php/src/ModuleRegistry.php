@@ -183,6 +183,28 @@ final class ModuleRegistry
     }
 
     /**
+     * Every module's editable mails by id, dependency-ordered ({@see MailTemplateSource}).
+     *
+     * @return array<string, MailTemplate>
+     */
+    public function mailTemplates(): array
+    {
+        $templates = [];
+        foreach ($this->implementing(MailTemplateSource::class) as $module) {
+            foreach ($module->mailTemplates() as $template) {
+                if (!str_starts_with($template->id, $module->id() . ':')) {
+                    throw new ModuleException("Mail template \"{$template->id}\" must be named \"{$module->id()}:<key>\"");
+                }
+                if (isset($templates[$template->id])) {
+                    throw new ModuleException("Conflicting mail template id \"{$template->id}\"");
+                }
+                $templates[$template->id] = $template;
+            }
+        }
+        return $templates;
+    }
+
+    /**
      * The modules that react to other modules' sales.
      *
      * Optional capability, same shape as {@see notificationSources()}; the base
